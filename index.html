@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>晴晴 · 平安夜纪念网站</title>
+  <title>晴晴 · 平安夜紀念網站</title>
   <style>
     :root {
       --bg-top: #0d1b2a;
@@ -406,60 +406,60 @@
 
   <div class="container">
     <header class="hero">
-      <div class="pill">🎄 平安夜快乐</div>
+      <div class="pill">🎄 平安夜快樂</div>
       <h1>子晴</h1>
-      <p class="subtitle">晴晴圣诞节快乐</p>
-      <div class="quote-box">「我想永远和你在一起，晴晴。」</div>
+      <p class="subtitle">晴晴聖誕節快樂</p>
+      <div class="quote-box">「我想永遠和你在一起，晴晴。」</div>
       <div class="controls">
-        <button class="btn-soft" id="toggleSnowBtn" type="button">❄️ 暂停飘雪</button>
+        <button class="btn-soft" id="toggleSnowBtn" type="button">❄️ 暫停飄雪</button>
       </div>
     </header>
 
     <section class="section reveal">
-      <h2>🕯️ 平安夜寄语</h2>
+      <h2>🕯️ 平安夜寄語</h2>
       <div class="eve-wish">
-        圣诞节快乐我想陪你过每一个圣诞节 晴晴
+        聖誕節快樂我想陪你過每一個聖誕節 晴晴
       </div>
     </section>
 
     <section class="section reveal">
-      <h2>⏳ 我们的时间线</h2>
+      <h2>⏳ 我們的時間線</h2>
       <div class="timeline">
         <div class="timeline-item">
           <div class="time-tag">11月10日 凌晨</div>
-          <p>一句 <code>hihi</code> 开始，互相关注后从「新界」和「你几岁」慢慢聊起。</p>
+          <p>一句 <code>hihi</code> 開始，互相關注後從「新界」和「你幾歲」慢慢聊起。</p>
         </div>
         <div class="timeline-item">
-          <div class="time-tag">11月11日 凌晨 · 屯门约 17℃</div>
-          <p>正式认识的那晚特别冷，我们一直聊天、待了很久，安静听你讲。</p>
+          <div class="time-tag">11月11日 凌晨 · 屯門約 17℃</div>
+          <p>正式認識的那晚特別冷，我們一直聊天、待了很久，安靜聽你講。</p>
         </div>
         <div class="timeline-item">
           <div class="time-tag">日常陪伴</div>
-          <p>等你麦当劳下班后去找你、呆在一起，有时候真的会待到天亮。</p>
+          <p>等你麥當勞下班後去找你、呆在一起，有時候真的會待到天亮。</p>
         </div>
         <div class="timeline-item">
-          <div class="time-tag">兜兜转转 · 至今</div>
-          <p>期间虽然经历过分开，但现在还是在一起。</p>
+          <div class="time-tag">兜兜轉轉 · 至今</div>
+          <p>期間雖然經歷過分開，但現在還是在一起。</p>
         </div>
       </div>
     </section>
 
     <section class="section reveal">
-      <h2>📷 相册</h2>
+      <h2>📷 我們的相冊</h2>
       <div class="upload-toolbar">
-        <label class="btn-soft" for="photoInput">📱 手机上传照片</label>
+        <label class="btn-soft" for="photoInput">📱 手機上傳照片</label>
         <input id="photoInput" type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event)" />
-        <span class="upload-tip" id="uploadStatus">上传后会同步到云端，所有人打开都能看到</span>
+        <span class="upload-tip" id="uploadStatus">上傳後會同步到雲端，所有人打開都能看到</span>
       </div>
       <div class="gallery" id="gallery">
-        <div class="empty-gallery" id="emptyGallery">还没有上传照片</div>
+        <div class="empty-gallery" id="emptyGallery">還沒有上傳照片</div>
       </div>
     </section>
 
     <section class="section story-copy reveal">
-      <h2>💌 完整纪念文字</h2>
+      <h2>💌 完整紀念文字</h2>
       <p>
-        敬请期待
+        敬請期待
       </p>
     </section>
 
@@ -471,8 +471,8 @@
   </div>
 
   <script>
-    const WORKER_API_URL = "https://qing-photo-api.你的子网域.workers.dev";
-    const DEFAULT_UPLOAD_KEY = "qing1111";
+    const WORKER_API_URL = "https://qing-photo-api.bmk4byvf9b.workers.dev";
+    const DEFAULT_UPLOAD_KEY = "";
 
     const stringLights = document.getElementById('stringLights');
     const bulbCount = Math.max(12, Math.floor(window.innerWidth / 54));
@@ -542,10 +542,10 @@
     }
 
     const toggleSnowBtn = document.getElementById('toggleSnowBtn');
-    toggleSnowBtn.textContent = snowEnabled ? '❄️ 暂停飘雪' : '❄️ 开启飘雪';
+    toggleSnowBtn.textContent = snowEnabled ? '❄️ 暫停飄雪' : '❄️ 開啟飄雪';
     toggleSnowBtn.addEventListener('click', () => {
       snowEnabled = !snowEnabled;
-      toggleSnowBtn.textContent = snowEnabled ? '❄️ 暂停飘雪' : '❄️ 开启飘雪';
+      toggleSnowBtn.textContent = snowEnabled ? '❄️ 暫停飄雪' : '❄️ 開啟飄雪';
     });
 
     window.addEventListener('resize', () => {
@@ -618,7 +618,7 @@
     async function loadSharedPhotos() {
       const gallery = document.getElementById('gallery');
       const status = document.getElementById('uploadStatus');
-      if (!gallery || WORKER_API_URL.includes('你的子网域')) return;
+      if (!gallery || WORKER_API_URL.includes('你的子網域')) return;
 
       try {
         const res = await fetch(`${WORKER_API_URL}/photos`);
@@ -627,9 +627,9 @@
         (data.photos || []).forEach((item) => {
           if (item && item.url) gallery.appendChild(createPhotoCard(item.url));
         });
-        if (status) status.textContent = '已连接云端相册，所有人打开都能看到';
+        if (status) status.textContent = '已連接雲端相冊，所有人打開都能看到';
       } catch (_) {
-        if (status) status.textContent = '云端相册暂未能读取，请稍后刷新';
+        if (status) status.textContent = '雲端相冊暫未能讀取，請稍後刷新';
       }
     }
 
@@ -639,17 +639,10 @@
       const status = document.getElementById('uploadStatus');
       if (!files.length || !gallery) return;
 
-      if (WORKER_API_URL.includes('你的子网域')) {
-        alert('请先在 index.html 填入你的 Cloudflare Worker 网址。');
-        event.target.value = '';
-        return;
-      }
-
-      let key = DEFAULT_UPLOAD_KEY;
-      if (!key) key = prompt('请输入上传暗号：') || '';
+      const key = DEFAULT_UPLOAD_KEY;
 
       for (const file of files) {
-        if (status) status.textContent = `正在上传 ${file.name}...`;
+        if (status) status.textContent = `正在上傳 ${file.name}...`;
         const blob = await compressImageToBlob(file);
         const fd = new FormData();
         fd.append('file', blob, 'photo.jpg');
@@ -662,13 +655,13 @@
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.url) {
-          alert(data.error || '上传失败，请检查暗号或 Worker 设定。');
+          alert(data.error || '上傳失敗，請檢查 Worker 設定。');
           continue;
         }
         gallery.appendChild(createPhotoCard(data.url));
       }
 
-      if (status) status.textContent = '上传完成，所有人打开都能看到';
+      if (status) status.textContent = '上傳完成，所有人打開都能看到';
       event.target.value = '';
     }
 
