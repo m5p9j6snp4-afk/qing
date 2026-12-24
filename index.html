@@ -276,10 +276,33 @@
       color: var(--accent);
     }
 
+    .upload-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .upload-tip {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
     .gallery {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 16px;
+    }
+
+    .empty-gallery {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 16px;
+      border: 1px dashed rgba(244, 207, 135, 0.25);
+      border-radius: 18px;
+      color: var(--muted);
+      font-size: 14px;
     }
 
     .photo-card {
@@ -314,25 +337,6 @@
     }
 
     .photo-card:hover img { transform: scale(1.05); }
-
-    .photo-caption {
-      padding: 12px 14px;
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-
-    .upload-toolbar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .upload-tip {
-      font-size: 12.5px;
-      color: var(--muted);
-    }
 
     .story-copy p {
       margin-bottom: 14px;
@@ -441,38 +445,14 @@
     </section>
 
     <section class="section reveal">
-      <h2>📷 留念相册</h2>
+      <h2>📷 相册</h2>
       <div class="upload-toolbar">
         <label class="btn-soft" for="photoInput">📱 手机上传照片</label>
         <input id="photoInput" type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event)" />
-        <button class="btn-soft" type="button" onclick="clearUploadedPhotos()">清除本机上传</button>
-        <span class="upload-tip">仅保存在当前手机浏览器（换机或清缓存会消失）</span>
+        <span class="upload-tip" id="uploadStatus">上传后会同步到云端，所有人打开都能看到</span>
       </div>
       <div class="gallery" id="gallery">
-        <div class="photo-card" onclick="openLightbox(this.querySelector('img').src)">
-          <img src="./images/chat-start.jpg" alt="11月10日聊天开头截图" />
-          <div class="photo-caption">11/10 聊天开头截图（小叽）</div>
-        </div>
-        <div class="photo-card" onclick="openLightbox(this.querySelector('img').src)">
-          <img src="./images/star-couple-1.jpg" alt="粉色星星滤镜合照" />
-          <div class="photo-caption">粉色星星滤镜合照</div>
-        </div>
-        <div class="photo-card" onclick="openLightbox(this.querySelector('img').src)">
-          <img src="./images/kodak-tag.jpg" alt="Kodak SlideTag 纪念吊饰" />
-          <div class="photo-caption">Kodak SlideTag 吊饰里的合照</div>
-        </div>
-        <div class="photo-card" onclick="openLightbox(this.querySelector('img').src)">
-          <img src="./images/star-couple-2.jpg" alt="星星滤镜合照留念" />
-          <div class="photo-caption">另一张星星滤镜合照</div>
-        </div>
-        <div class="photo-card" onclick="openLightbox(this.querySelector('img').src)">
-          <img src="./images/solo-glasses.jpg" alt="黑框眼镜自拍" />
-          <div class="photo-caption">黑框眼镜自拍</div>
-        </div>
-        <div class="photo-card" onclick="openLightbox(this.querySelector('img').src)">
-          <img src="./images/solo-closeup.jpg" alt="近镜人像特写" />
-          <div class="photo-caption">近镜人像特写</div>
-        </div>
+        <div class="empty-gallery" id="emptyGallery">还没有上传照片</div>
       </div>
     </section>
 
@@ -487,10 +467,13 @@
   </div>
 
   <div class="lightbox" id="lightbox" onclick="closeLightbox()">
-    <img id="lightbox-img" src="" alt="放大预览" />
+    <img id="lightbox-img" src="" alt="" />
   </div>
 
   <script>
+    const WORKER_API_URL = "https://qing-photo-api.你的子网域.workers.dev";
+    const DEFAULT_UPLOAD_KEY = "qing1111";
+
     const stringLights = document.getElementById('stringLights');
     const bulbCount = Math.max(12, Math.floor(window.innerWidth / 54));
     for (let i = 0; i < bulbCount; i++) {
@@ -583,9 +566,13 @@
       document.getElementById('lightbox').classList.remove('open');
     }
 
-    const UPLOAD_STORAGE_KEY = 'qing_uploaded_photos_v1';
+    function removeEmptyState() {
+      const empty = document.getElementById('emptyGallery');
+      if (empty) empty.remove();
+    }
 
-    function createPhotoCard(src, caption = '手机上传') {
+    function createPhotoCard(src) {
+      removeEmptyState();
       const card = document.createElement('div');
       card.className = 'photo-card is-visible';
       card.style.opacity = '1';
@@ -594,19 +581,13 @@
 
       const img = document.createElement('img');
       img.src = src;
-      img.alt = caption;
-
-      const label = document.createElement('div');
-      label.className = 'photo-caption';
-      label.textContent = caption;
-
+      img.alt = '';
       card.appendChild(img);
-      card.appendChild(label);
       return card;
     }
 
-    function compressImageToDataUrl(file, maxSide = 1280, quality = 0.82) {
-      return new Promise((resolve, reject) => {
+    function compressImageToBlob(file, maxSide = 1280, quality = 0.82) {
+      return new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => {
           const img = new Image();
@@ -624,65 +605,74 @@
             const c = document.createElement('canvas');
             c.width = width;
             c.height = height;
-            const cctx = c.getContext('2d');
-            cctx.drawImage(img, 0, 0, width, height);
-            resolve(c.toDataURL('image/jpeg', quality));
+            c.getContext('2d').drawImage(img, 0, 0, width, height);
+            c.toBlob((blob) => resolve(blob || file), 'image/jpeg', quality);
           };
-          img.onerror = () => resolve(reader.result);
+          img.onerror = () => resolve(file);
           img.src = reader.result;
         };
-        reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
-    function loadUploadedPhotos() {
+    async function loadSharedPhotos() {
       const gallery = document.getElementById('gallery');
-      if (!gallery) return;
+      const status = document.getElementById('uploadStatus');
+      if (!gallery || WORKER_API_URL.includes('你的子网域')) return;
+
       try {
-        const saved = JSON.parse(localStorage.getItem(UPLOAD_STORAGE_KEY) || '[]');
-        saved.forEach((item) => {
-          if (typeof item === 'string') {
-            gallery.appendChild(createPhotoCard(item));
-          } else if (item && item.src) {
-            gallery.appendChild(createPhotoCard(item.src, item.caption || '手机上传'));
-          }
+        const res = await fetch(`${WORKER_API_URL}/photos`);
+        if (!res.ok) return;
+        const data = await res.json();
+        (data.photos || []).forEach((item) => {
+          if (item && item.url) gallery.appendChild(createPhotoCard(item.url));
         });
-      } catch (_) {}
+        if (status) status.textContent = '已连接云端相册，所有人打开都能看到';
+      } catch (_) {
+        if (status) status.textContent = '云端相册暂未能读取，请稍后刷新';
+      }
     }
 
     async function handlePhotoUpload(event) {
       const files = Array.from(event.target.files || []);
       const gallery = document.getElementById('gallery');
+      const status = document.getElementById('uploadStatus');
       if (!files.length || !gallery) return;
 
-      let saved = [];
-      try {
-        saved = JSON.parse(localStorage.getItem(UPLOAD_STORAGE_KEY) || '[]');
-      } catch (_) {}
-
-      for (const file of files) {
-        const dataUrl = await compressImageToDataUrl(file);
-        const caption = file.name ? file.name.replace(/\.[^.]+$/, '') : '手机上传';
-        gallery.appendChild(createPhotoCard(dataUrl, caption));
-        saved.push({ src: dataUrl, caption });
-        try {
-          localStorage.setItem(UPLOAD_STORAGE_KEY, JSON.stringify(saved));
-        } catch (_) {
-          saved.pop();
-          alert('部分照片已显示在当前页面，但超出浏览器本地存储上限，未能全部保存。');
-        }
+      if (WORKER_API_URL.includes('你的子网域')) {
+        alert('请先在 index.html 填入你的 Cloudflare Worker 网址。');
+        event.target.value = '';
+        return;
       }
 
+      let key = DEFAULT_UPLOAD_KEY;
+      if (!key) key = prompt('请输入上传暗号：') || '';
+
+      for (const file of files) {
+        if (status) status.textContent = `正在上传 ${file.name}...`;
+        const blob = await compressImageToBlob(file);
+        const fd = new FormData();
+        fd.append('file', blob, 'photo.jpg');
+
+        const res = await fetch(`${WORKER_API_URL}/upload`, {
+          method: 'POST',
+          headers: key ? { 'X-Upload-Key': key } : {},
+          body: fd
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.url) {
+          alert(data.error || '上传失败，请检查暗号或 Worker 设定。');
+          continue;
+        }
+        gallery.appendChild(createPhotoCard(data.url));
+      }
+
+      if (status) status.textContent = '上传完成，所有人打开都能看到';
       event.target.value = '';
     }
 
-    function clearUploadedPhotos() {
-      localStorage.removeItem(UPLOAD_STORAGE_KEY);
-      location.reload();
-    }
-
-    loadUploadedPhotos();
+    loadSharedPhotos();
   </script>
 </body>
 </html>
