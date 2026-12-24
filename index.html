@@ -347,6 +347,7 @@
     }
 
     .photo-card {
+      position: relative;
       background: rgba(15, 23, 35, 0.72);
       border: 1px solid rgba(244, 207, 135, 0.18);
       border-radius: 18px;
@@ -378,6 +379,80 @@
     }
 
     .photo-card:hover img { transform: scale(1.05); }
+
+    .delete-photo-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(18, 24, 34, 0.82);
+      color: #ffd5dc;
+      border: 1px solid rgba(229, 139, 154, 0.45);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .delete-photo-btn:hover {
+      background: rgba(190, 58, 86, 0.9);
+      color: #fff;
+    }
+
+    .note-form {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .note-input, .note-textarea {
+      width: 100%;
+      background: rgba(15, 23, 35, 0.72);
+      border: 1px solid rgba(244, 207, 135, 0.22);
+      border-radius: 14px;
+      padding: 11px 14px;
+      color: var(--ink);
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    .note-textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .note-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .note-item {
+      background: rgba(15, 23, 35, 0.65);
+      border: 1px solid rgba(244, 207, 135, 0.15);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .note-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .note-time {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .note-body {
+      color: var(--ink);
+      font-size: 14.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
 
     .story-copy p {
       margin-bottom: 14px;
@@ -520,6 +595,21 @@
       </div>
     </section>
 
+    <section class="section reveal">
+      <h2>💬 留言板</h2>
+      <form class="note-form" id="noteForm" onsubmit="handleNoteSubmit(event)">
+        <input class="note-input" id="noteAuthor" type="text" maxlength="20" placeholder="你的暱稱（例如：晴晴 / 小叽）" />
+        <textarea class="note-textarea" id="noteContent" maxlength="300" placeholder="寫下想留嘅一句話..."></textarea>
+        <div class="controls" style="justify-content:flex-start;">
+          <button class="btn-soft" type="submit">✉️ 發送留言</button>
+          <span class="upload-tip" id="noteStatus">所有人打開都能看到留言</span>
+        </div>
+      </form>
+      <div class="note-list" id="noteList">
+        <div class="empty-gallery" id="emptyNotes">還沒有留言</div>
+      </div>
+    </section>
+
     <section class="section story-copy reveal">
       <h2>💌 完整紀念文字</h2>
       <p>
@@ -537,6 +627,7 @@
   <script>
     const WORKER_API_URL = "https://qing-photo-api.bmk4byvf9b.workers.dev";
     const DEFAULT_UPLOAD_KEY = "";
+    let sessionAdminKey = "";
 
     function getLatestDec15Start(now = new Date()) {
       const year = now.getMonth() > 11 || (now.getMonth() === 11 && now.getDate() >= 15)
@@ -663,13 +754,24 @@
       document.getElementById('lightbox').classList.remove('open');
     }
 
-    function removeEmptyState() {
-      const empty = document.getElementById('emptyGallery');
-      if (empty) empty.remove();
+    function removeEmptyState(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
     }
 
-    function createPhotoCard(src) {
-      removeEmptyState();
+    function ensureEmptyGalleryIfNeeded() {
+      const gallery = document.getElementById('gallery');
+      if (gallery && gallery.querySelectorAll('.photo-card').length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-gallery';
+        empty.id = 'emptyGallery';
+        empty.textContent = '還沒有上傳照片';
+        gallery.appendChild(empty);
+      }
+    }
+
+    function createPhotoCard(src, key = '') {
+      removeEmptyState('emptyGallery');
       const card = document.createElement('div');
       card.className = 'photo-card is-visible';
       card.style.opacity = '1';
@@ -680,7 +782,45 @@
       img.src = src;
       img.alt = '';
       card.appendChild(img);
+
+      if (key) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'delete-photo-btn';
+        delBtn.textContent = '刪除';
+        delBtn.onclick = (event) => {
+          event.stopPropagation();
+          handleDeletePhoto(key, card);
+        };
+        card.appendChild(delBtn);
+      }
+
       return card;
+    }
+
+    async function handleDeletePhoto(key, cardEl) {
+      const adminKey = prompt('請輸入管理員密碼以刪除照片：', sessionAdminKey);
+      if (adminKey === null) return;
+
+      const res = await fetch(`${WORKER_API_URL}/photos`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Key': adminKey
+        },
+        body: JSON.stringify({ key })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        sessionAdminKey = '';
+        alert(data.error || '刪除失敗，密碼可能不正確。');
+        return;
+      }
+
+      sessionAdminKey = adminKey;
+      cardEl.remove();
+      ensureEmptyGalleryIfNeeded();
     }
 
     function compressImageToBlob(file, maxSide = 1280, quality = 0.82) {
@@ -715,14 +855,14 @@
     async function loadSharedPhotos() {
       const gallery = document.getElementById('gallery');
       const status = document.getElementById('uploadStatus');
-      if (!gallery || WORKER_API_URL.includes('你的子網域')) return;
+      if (!gallery) return;
 
       try {
         const res = await fetch(`${WORKER_API_URL}/photos`);
         if (!res.ok) return;
         const data = await res.json();
         (data.photos || []).forEach((item) => {
-          if (item && item.url) gallery.appendChild(createPhotoCard(item.url));
+          if (item && item.url) gallery.appendChild(createPhotoCard(item.url, item.key || ''));
         });
         if (status) status.textContent = '已連接雲端相冊，所有人打開都能看到';
       } catch (_) {
@@ -755,14 +895,96 @@
           alert(data.error || '上傳失敗，請檢查 Worker 設定。');
           continue;
         }
-        gallery.appendChild(createPhotoCard(data.url));
+        gallery.appendChild(createPhotoCard(data.url, data.key || ''));
       }
 
       if (status) status.textContent = '上傳完成，所有人打開都能看到';
       event.target.value = '';
     }
 
+    function renderNoteItem(note, prepend = false) {
+      removeEmptyState('emptyNotes');
+      const list = document.getElementById('noteList');
+      if (!list || !note || !note.content) return;
+
+      const item = document.createElement('div');
+      item.className = 'note-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'note-meta';
+
+      const author = document.createElement('span');
+      author.textContent = note.author || '匿名';
+
+      const time = document.createElement('span');
+      time.className = 'note-time';
+      time.textContent = note.createdAt
+        ? new Date(note.createdAt).toLocaleString('zh-HK', { hour12: false })
+        : '';
+
+      const body = document.createElement('div');
+      body.className = 'note-body';
+      body.textContent = note.content;
+
+      meta.appendChild(author);
+      meta.appendChild(time);
+      item.appendChild(meta);
+      item.appendChild(body);
+
+      if (prepend) {
+        list.prepend(item);
+      } else {
+        list.appendChild(item);
+      }
+    }
+
+    async function loadNotes() {
+      const status = document.getElementById('noteStatus');
+      try {
+        const res = await fetch(`${WORKER_API_URL}/notes`);
+        if (!res.ok) return;
+        const data = await res.json();
+        (data.notes || []).forEach((note) => renderNoteItem(note, false));
+        if (status) status.textContent = '已連接留言板，所有人打開都能看到';
+      } catch (_) {
+        if (status) status.textContent = '留言板暫未能讀取，請稍後刷新';
+      }
+    }
+
+    async function handleNoteSubmit(event) {
+      event.preventDefault();
+      const authorEl = document.getElementById('noteAuthor');
+      const contentEl = document.getElementById('noteContent');
+      const status = document.getElementById('noteStatus');
+
+      const author = (authorEl.value || '').trim() || '匿名';
+      const content = (contentEl.value || '').trim();
+      if (!content) {
+        alert('請先輸入留言內容。');
+        return;
+      }
+
+      if (status) status.textContent = '正在發送留言...';
+      const res = await fetch(`${WORKER_API_URL}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ author, content })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.note) {
+        alert(data.error || '發送失敗，請稍後再試。');
+        if (status) status.textContent = '發送失敗';
+        return;
+      }
+
+      renderNoteItem(data.note, true);
+      contentEl.value = '';
+      if (status) status.textContent = '留言已同步到雲端';
+    }
+
     loadSharedPhotos();
+    loadNotes();
   </script>
 </body>
 </html>
