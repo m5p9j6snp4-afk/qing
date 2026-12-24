@@ -226,6 +226,47 @@
       gap: 8px;
     }
 
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .counter-box {
+      background: rgba(15, 23, 35, 0.72);
+      border: 1px solid rgba(244, 207, 135, 0.18);
+      border-radius: 18px;
+      padding: 18px 12px;
+      text-align: center;
+    }
+
+    .counter-num {
+      font-size: clamp(26px, 4vw, 34px);
+      font-weight: 700;
+      color: #fff4d6;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .counter-unit {
+      margin-top: 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .counter-note {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .counter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     .timeline {
       position: relative;
       padding-left: 24px;
@@ -416,6 +457,29 @@
     </header>
 
     <section class="section reveal">
+      <h2>💞 我們在一起</h2>
+      <div class="counter-grid">
+        <div class="counter-box">
+          <div class="counter-num" id="daysCount">0</div>
+          <div class="counter-unit">天</div>
+        </div>
+        <div class="counter-box">
+          <div class="counter-num" id="hoursCount">00</div>
+          <div class="counter-unit">時</div>
+        </div>
+        <div class="counter-box">
+          <div class="counter-num" id="minutesCount">00</div>
+          <div class="counter-unit">分</div>
+        </div>
+        <div class="counter-box">
+          <div class="counter-num" id="secondsCount">00</div>
+          <div class="counter-unit">秒</div>
+        </div>
+      </div>
+      <div class="counter-note" id="togetherStartLabel">自 12 月 15 日 00:00:00 起算</div>
+    </section>
+
+    <section class="section reveal">
       <h2>🤶🎅 平安夜寄語</h2>
       <div class="eve-wish">
         聖誕節快樂我想陪你過每一個聖誕節 晴晴
@@ -473,6 +537,39 @@
   <script>
     const WORKER_API_URL = "https://qing-photo-api.bmk4byvf9b.workers.dev";
     const DEFAULT_UPLOAD_KEY = "";
+
+    function getLatestDec15Start(now = new Date()) {
+      const year = now.getMonth() > 11 || (now.getMonth() === 11 && now.getDate() >= 15)
+        ? now.getFullYear()
+        : now.getFullYear() - 1;
+      return new Date(year, 11, 15, 0, 0, 0, 0);
+    }
+
+    const daysEl = document.getElementById('daysCount');
+    const hoursEl = document.getElementById('hoursCount');
+    const minutesEl = document.getElementById('minutesCount');
+    const secondsEl = document.getElementById('secondsCount');
+    const startLabelEl = document.getElementById('togetherStartLabel');
+
+    function updateTogetherTimer() {
+      const now = new Date();
+      const start = getLatestDec15Start(now);
+      const diffSec = Math.max(0, Math.floor((now.getTime() - start.getTime()) / 1000));
+
+      const days = Math.floor(diffSec / 86400);
+      const hours = Math.floor((diffSec % 86400) / 3600);
+      const minutes = Math.floor((diffSec % 3600) / 60);
+      const seconds = diffSec % 60;
+
+      daysEl.textContent = String(days);
+      hoursEl.textContent = String(hours).padStart(2, '0');
+      minutesEl.textContent = String(minutes).padStart(2, '0');
+      secondsEl.textContent = String(seconds).padStart(2, '0');
+      startLabelEl.textContent = `自 ${start.getFullYear()} 年 12 月 15 日 00:00:00 起算`;
+    }
+
+    updateTogetherTimer();
+    setInterval(updateTogetherTimer, 1000);
 
     const stringLights = document.getElementById('stringLights');
     const bulbCount = Math.max(12, Math.floor(window.innerWidth / 54));
